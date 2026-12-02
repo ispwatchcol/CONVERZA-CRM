@@ -53,6 +53,8 @@ git fetch origin --prune
 git checkout -- .              # descarta ediciones manuales en archivos trackeados
 git reset --hard <sha>         # al commit EXACTO que disparó el workflow
 composer install --no-dev --optimize-autoloader
+php deploy/sync-secrets.php    # contraseñas de BD desde GitHub Secrets (§6 bis)
+php deploy/ensure-vapid-keys.php   # llaves del push: solo la primera vez (§6 ter)
 php artisan migrate --force
 php artisan view:clear && php artisan config:cache && php artisan route:cache
 sudo systemctl reload php8.2-fpm
@@ -428,6 +430,68 @@ dashboard.
 
 Y si aun así se escapa, el centinela sobre `/health` avisa en menos de 5
 minutos (§4).
+
+---
+
+## 6 ter. Notificaciones push
+
+Avisos al teléfono / navegador del asesor (diseño en
+[arquitectura.md §7.1](arquitectura.md#71-avisos-fuera-de-la-pestaña-notificaciones-push)).
+
+### Las llaves VAPID
+
+`VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY` en el `.env` del droplet. **Nadie las
+pega a mano:** las genera `deploy/ensure-vapid-keys.php` en el primer deploy que
+las necesita (con respaldo `.env.bak.*`) y en los siguientes no hace nada. Sin
+llaves, el push queda apagado: la campana no aparece y no se encola ningún aviso.
+
+> ⚠️ **No las cambies ni las borres.** Cada suscripción quedó atada a la llave
+> pública con la que se creó: con llaves nuevas, **todos** los dispositivos dejan
+> de recibir hasta que cada asesor abra el panel (con permiso ya dado, el panel se
+> re-suscribe solo al cargar). Si el `.env` queda con solo una de las dos, el
+> script aborta sin generar nada y el deploy muestra un `WARNING`: arreglalo a mano.
+
+`VAPID_SUBJECT` es opcional (por defecto `APP_URL`). Apple exige que sea
+`https://…` o `mailto:…`: si `APP_URL` del droplet no es https, ponelo explícito.
+
+### «No me llegan las notificaciones»
+
+1. **¿El dispositivo está suscrito?** Que el asesor toque la campana: debe decir
+   *Activas*. Que use **Enviar prueba**.
+2. **¿El servidor lo tiene?**
+   ```bash
+   php artisan tinker --execute="dump(App\Models\PushSubscription::where('user_id', <id>)->get(['id','endpoint','last_seen_at']));"
+   ```
+3. **¿El chat le corresponde?** Solo se avisa a quien tiene el chat en su bandeja:
+   el asignado, o los admins si no tiene dueño. Con el bot atendiendo no se avisa
+   hasta el traspaso.
+4. **¿Qué dijo el servicio push?** En `storage/logs/laravel.log`:
+   - `Push: el servicio push rechazó la notificación` → `status` 400/403 suele
+     ser llave VAPID distinta a la de la suscripción (se cambiaron las llaves).
+   - `Push: suscripción vencida, se borra` → el dispositivo ya no existe
+     (desinstaló la app, borró datos, revocó el permiso). Normal.
+   - `Push: no se pudo enviar` → red o llaves del navegador corruptas.
+   - `Push: notificación enviada` sale en `info`: con `LOG_LEVEL=warning` (prod)
+     no se ve.
+5. **Del lado del dispositivo:** modo No molestar / Asistente de concentración,
+   ahorro de batería que mata a Chrome, iPhone sin la app instalada desde Safari,
+   Brave con «servicios de Google para mensajes push» apagado.
+
+### Sesión: «Mantener la sesión abierta»
+
+La cookie de recuerdo dura 90 días (`AUTH_REMEMBER_MINUTES`, por defecto
+129600). El cierre de sesión es **por dispositivo** (`logoutCurrentDevice`): no
+invalida el recuerdo de los demás dispositivos del usuario. Para sacar a alguien
+de todos sus dispositivos a la vez (equipo perdido, empleado que se fue),
+desactivarlo en Staff **no alcanza** —el login no mira `staff_members.is_active`,
+ver [seguridad.md §9](seguridad.md#9-endurecimiento-pendiente)—: hay que
+**cambiarle la contraseña y rotarle el token**:
+
+```bash
+php artisan tinker --execute="\$u = App\Models\User::find(<id>); \$u->forceFill(['remember_token' => Str::random(60)])->save();"
+```
+
+`SESSION_LIFETIME` (120 min) sigue aplicando a quien desmarca la casilla.
 
 ---
 

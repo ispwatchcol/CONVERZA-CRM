@@ -273,6 +273,9 @@ Dentro de `ProcessIncomingWhatsAppMessage`:
    ([agente-ia.md §2.3](agente-ia.md#23-lo-lento-afuera-lo-que-actúa-adentro)).
 9. Auto-asigna al agente menos ocupado si el tenant lo tiene activado y ningún
    bot tiene la conversación.
+10. Encola el **aviso push** (`SendChatPushNotification`) para quien tiene el
+    chat en su bandeja — va después del paso 9 porque el destinatario es el
+    asesor recién asignado. Ver §7.1.
 
 ---
 
@@ -359,6 +362,67 @@ vista**. Con decenas de agentes es barato; con miles habría que migrar a
 WebSockets. Ver
 [mejoras.md](mejoras.md#m-06-el-polling-de-5-s-es-el-techo-de-escalado-del-chat).
 
+### 7.1 Avisos fuera de la pestaña: notificaciones push
+
+El polling solo sirve con el chat **a la vista**: con la pestaña oculta, el
+teléfono bloqueado o la app instalada cerrada, nadie consulta y el asesor no se
+enteraba de nada. Desde el 02/12/2026 eso lo cubre **Web Push** (estándar de los
+navegadores, con llaves VAPID; sin Firebase ni app nativa).
+
+```
+mensaje entrante ─► ProcessIncomingWhatsAppMessage (paso 10 de §5)
+traspaso del bot ─► LiveFlowIO::handoff · HandleBotResponse::deactivateBot
+asignación manual ─► ChatController::assign
+        │
+        └─► SendChatPushNotification::encolar()   (no encola si no hay llaves VAPID)
+                │  cola default, tries = 1
+                ▼
+            ChatPushNotifier  ── decide a quién y qué dice
+                ▼
+            WebPushSender  ── firma (VAPID) + cifra (RFC 8291) ──► FCM / Apple / Mozilla / WNS
+                                                                        │
+                                                    public/sw.js ◄──────┘  (en el dispositivo)
+```
+
+**A quién** — la misma regla de visibilidad que `ChatController::index`: chat
+asignado → solo a su asesor; sin asignar (o asignado a alguien desactivado) → a
+los admins del tenant, que son los únicos que lo ven. Avisarle al admin de cada
+chat ajeno lo ahogaría.
+
+**Cuándo no** — mientras el bot atiende (`bot_active`) no se avisa: el aviso sale
+en el **traspaso**. Los flujos reclaman la conversación en el acto, pero el bot
+clásico la reclama recién cuando corre su job; por eso, si
+`BotDispatcher::route()` devolvió `'legacy'`, el aviso del entrante se encola con
+**10 s de retraso** para no adelantársele. Reacciones y avisos de sistema de
+WhatsApp tampoco avisan.
+
+**Ráfagas** — todas las notificaciones de un chat llevan la misma etiqueta
+(`conv-{id}`): el teléfono muestra **una** por chat, con el último mensaje. Solo
+la primera de cada 30 s suena (`Cache::add` por usuario y chat); las siguientes
+reemplazan el texto en silencio. Una asignación siempre suena.
+
+**El service worker** (`public/sw.js`) **no cachea nada** ni intercepta
+peticiones: solo muestra el aviso y abre el chat al tocarlo. Si el asesor tiene
+el chat abierto y con foco, no muestra aviso del sistema (el chat ya suena) y le
+pide a la página que refresque al instante en vez de esperar el próximo poll. En
+Apple siempre lo muestra: Safari revoca el permiso a quien recibe push sin
+mostrar nada.
+
+**Dispositivos** — tabla `push_subscriptions`, una fila por navegador o app
+instalada, identificada por su `endpoint`. Si otra persona inicia sesión en el
+mismo navegador, la fila cambia de dueño. El logout borra la del dispositivo
+donde se cerró sesión. Un 404/410 del servicio push (app desinstalada, permiso
+revocado) la borra solo.
+
+**iPhone** — Safari solo expone el push dentro de la app agregada a la pantalla
+de inicio (iOS 16.4+). En el navegador normal no hay `PushManager`, y la campana
+muestra cómo instalarla (`resources/js/push.js`, estado `ios-instalar`).
+
+**Las llaves VAPID** las genera el deploy la primera vez
+(`deploy/ensure-vapid-keys.php`) y **nunca se cambian**: cada suscripción quedó
+atada a la llave pública con la que se creó. Ver
+[operaciones.md §6 ter](operaciones.md#6-ter-notificaciones-push).
+
 ---
 
 ## 8. Integración con ispwatch
@@ -402,6 +466,7 @@ dueño del SaaS con `php artisan tenant:link`.
 | [`HandleBotResponse`](../app/Jobs/HandleBotResponse.php) | Job anterior | Ejecuta la máquina de estados del bot clásico ([bot.md](bot.md)) |
 | [`RunBotFlow`](../app/Jobs/RunBotFlow.php) | `BotDispatcher` · `flows:tick` | Avanza una ejecución de un flujo del Workspace ([workflows-bot.md](workflows-bot.md)). Cola `config('flows.queue')`, hoy `default` |
 | [`SendCampaignMessageJob`](../app/Jobs/SendCampaignMessageJob.php) | `campaigns:tick` | Envía un mensaje de campaña |
+| [`SendChatPushNotification`](../app/Jobs/SendChatPushNotification.php) | Entrante · traspaso del bot · asignación | Aviso push al teléfono / navegador del asesor (§7.1). `tries = 1`: reintentar duplicaría el aviso |
 
 `tries = 3`, `backoff = 5s` en el job de entrada; `tries = 2`, `backoff = 3s` en
 el bot clásico. `RunBotFlow` tiene `tries = 5` pero `maxExceptions = 1`: los

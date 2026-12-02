@@ -12,7 +12,12 @@ const page = usePage();
 const form = useForm({
     email: '',
     password: '',
-    remember: false,
+    // Marcado por defecto: el panel se usa todo el día, en el PC y en el
+    // teléfono. Sin "recordarme", la sesión moría tras 2 h sin actividad (el
+    // chat deja de consultar con la pestaña oculta o el teléfono bloqueado) y
+    // había que volver a entrar varias veces al día. En un equipo compartido
+    // se desmarca.
+    remember: true,
 });
 
 const showPassword = ref(false);
@@ -121,6 +126,15 @@ onUnmounted(() => {
                     {{ status }}
                 </div>
 
+                <!-- Aviso del servidor (p. ej. la página de login llevaba horas
+                     abierta y su token venció: ver bootstrap/app.php, 419). -->
+                <div
+                    v-if="page.props.flash?.error"
+                    class="mb-4 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm"
+                >
+                    {{ page.props.flash.error }}
+                </div>
+
                 <form @submit.prevent="submit" class="space-y-5">
                     <!-- Email -->
                     <div>
@@ -198,8 +212,9 @@ onUnmounted(() => {
                             type="checkbox"
                             class="w-4 h-4 rounded border-gray-300 text-accent focus:ring-accent focus:ring-offset-0"
                         />
-                        <span class="ml-2 text-sm text-gray-700">Recordarme en este dispositivo</span>
+                        <span class="ml-2 text-sm text-gray-700">Mantener la sesión abierta en este dispositivo</span>
                     </label>
+                    <p class="-mt-3 ml-6 text-xs text-gray-400">Desmárcalo si el equipo es compartido.</p>
 
                     <!-- Submit -->
                     <button

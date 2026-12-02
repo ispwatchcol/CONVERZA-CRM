@@ -111,6 +111,8 @@ php artisan tinker --execute="echo config('database.connections.pgsql.search_pat
 | `APP_URL` | URL local (`http://127.0.0.1:8000`) |
 | `APP_PUBLIC_URL` | URL **canónica del SaaS**, igual en todos los entornos. La usa `/settings` para mostrar la "Webhook URL para Meta" |
 | `APP_DEBUG` | `true` solo en local |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Notificaciones push. Vacías = push apagado (lo normal en local). En prod las genera el deploy |
+| `AUTH_REMEMBER_MINUTES` | Duración de «Mantener la sesión abierta». Por defecto 129600 (90 días) |
 
 **Base de datos principal (Converza)**
 
@@ -509,6 +511,10 @@ Cadenas útiles para grepear:
 | `cannot decrypt tenant access token` | `APP_KEY` cambió o el token se guardó en claro |
 | `ffmpeg audio transcode failed` | Falta ffmpeg o el audio está corrupto |
 | `no se pudo guardar copia local` | Permisos de `storage/app/public` |
+| `Push: notificación enviada` | Aviso push entregado al servicio push (nivel `info`: en prod no se ve) |
+| `Push: suscripción vencida, se borra` | El servicio push dijo 404/410: el dispositivo ya no existe. Normal |
+| `Push: el servicio push rechazó la notificación` | 400/403 = casi siempre llaves VAPID distintas a las de la suscripción |
+| `Push: no se pudo enviar` | Red caída o llaves del navegador corruptas |
 
 ### 9.2 Cola
 
@@ -635,6 +641,15 @@ Patrones que ya sirvieron:
   y ejecutar los jobs a mano en el orden que interese.
 - `Message::create()` ignora `created_at`: para un mensaje "viejo", `forceFill` +
   `saveQuietly`.
+- **Push:** `phpunit.xml` deja las llaves VAPID vacías, así que ninguna prueba sale
+  a FCM. `NotificacionesPushTest` cambia `WebPushSender` por uno falso que anota
+  lo que habría enviado, y prueba el envío real (firma + cifrado) con un cliente
+  Guzzle simulado. En Windows esa prueba necesita
+  `$env:OPENSSL_CONF = "C:\Users\User\php82\extras\ssl\openssl.cnf"`: el PHP
+  portable no crea llaves EC sin un `openssl.cnf` (sin él, la prueba se salta).
+- Para ver la campana en un navegador: con llaves VAPID en el `.env` de la demo
+  local, y en un perfil **normal** — Chrome no tiene push en incógnito, y los
+  contextos de Playwright lo son salvo `launchPersistentContext`.
 - Antes de dar por buena una prueba nueva, rompé a propósito lo que cubre y
   confirmá que falla.
 

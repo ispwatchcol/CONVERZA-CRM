@@ -457,7 +457,11 @@ Sin priorizar; van aquí para no perderlas.
 - **Multi-número por tenant:** hoy es un `phone_number_id` por workspace.
 - **Exportar conversaciones** (PDF/CSV) para soporte y cumplimiento.
 - **Encuestas de satisfacción** tras cerrar una conversación.
-- **App móvil o PWA:** los asesores viven en el móvil.
+- ~~**App móvil o PWA:** los asesores viven en el móvil.~~ ✅ **PWA** desde el
+  02/12/2026: instalable en Android, PC e iPhone, con notificaciones push aunque
+  el panel esté cerrado ([arquitectura.md §7.1](arquitectura.md#71-avisos-fuera-de-la-pestaña-notificaciones-push)).
+  Falta, si algún día hace falta: modo sin conexión y el contador de no leídos en
+  el ícono de la app (`navigator.setAppBadge`).
 - **Panel del cliente final** para consultar factura y estado sin escribir.
 - **Cobro con pasarela de pago** en el Core Brain. La facturación, los avisos y
   el corte automáticos ya existen ([core-brain.md §8](core-brain.md)); el pago

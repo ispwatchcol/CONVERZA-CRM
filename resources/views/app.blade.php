@@ -14,8 +14,19 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ asset('favicon.svg') }}">
     <meta name="theme-color" content="#00a884">
+
+    <!-- App instalable (Android / PC / iPhone). El manifest convierte el "Agregar a
+         pantalla de inicio" en una app de verdad, y en iPhone es requisito para
+         las notificaciones push. Ver resources/js/push.js. -->
+    <link rel="manifest" href="/manifest.json">
+    <!-- iOS no acepta SVG como ícono: sin este PNG el acceso directo sale con
+         una captura de la página. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Converza">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

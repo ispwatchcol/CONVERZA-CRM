@@ -107,7 +107,7 @@ La pertenencia de un usuario a un tenant **con rol**.
 |---|---|
 | `user_id`, `team_id` | FK |
 | `role` | `admin` \| `agent` \| `viewer` |
-| `is_active` | Un staff inactivo no recibe auto-asignación ni aparece en selectores |
+| `is_active` | Un staff inactivo no recibe auto-asignación, ni aparece en selectores, ni recibe avisos push. **No** le impide iniciar sesión ([seguridad.md §9](seguridad.md#9-endurecimiento-pendiente)) |
 
 Se crea automáticamente con rol `agent` la primera vez que un usuario abre el
 chat ([`ChatController::getOrCreateStaffForUser`](../app/Http/Controllers/ChatController.php)).
@@ -116,6 +116,25 @@ chat ([`ChatController::getOrCreateStaffForUser`](../app/Http/Controllers/ChatCo
 > (login); `staff_members` es el rol operativo dentro de un tenant. Separar
 > ambos permite desactivar a alguien de la operación sin borrar su historial de
 > mensajes ni sus asignaciones.
+
+### `push_subscriptions`
+Los dispositivos (navegador o app instalada) que reciben notificaciones push.
+Una fila por dispositivo: el mismo asesor tiene una por el PC y otra por el
+teléfono. Diseño en [arquitectura.md §7.1](arquitectura.md#71-avisos-fuera-de-la-pestaña-notificaciones-push).
+
+| Columna | Notas |
+|---|---|
+| `user_id` | FK a `users`, `cascadeOnDelete` |
+| `endpoint` | URL del servicio push (FCM, Apple, Mozilla, WNS). **Único**: es la identidad del dispositivo. Si otra persona inicia sesión en el mismo navegador, la fila cambia de `user_id` |
+| `public_key`, `auth_token` | Llaves del navegador para cifrar el contenido (RFC 8291) |
+| `content_encoding` | `aes128gcm` (o `aesgcm` en navegadores viejos) |
+| `user_agent`, `last_seen_at` | Diagnóstico: qué navegador es y cuándo confirmó la suscripción por última vez |
+
+**Sin `tenant_id` ni `BelongsToTenant`**, a propósito: la suscripción es de la
+persona (que pertenece a un solo tenant), y los envíos salen de un job de la cola,
+donde el binding `tenant` no es confiable. Se consulta siempre por `user_id`.
+Se borra sola cuando el servicio push responde 404/410, y en el logout del
+dispositivo.
 
 ---
 

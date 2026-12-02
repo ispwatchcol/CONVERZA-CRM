@@ -18,6 +18,7 @@ use App\Http\Controllers\BotSettingsController;
 use App\Http\Controllers\FlowController;
 use App\Http\Controllers\PaymentChannelController;
 use App\Http\Controllers\PaymentReportController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\MediaController;
@@ -45,6 +46,12 @@ Route::post('/webhook', [WhatsAppController::class, 'handleWebhook'])->name('web
 // ── Authenticated ────────────────────────────────────────────────────────────
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Notificaciones push de ESTE dispositivo (resources/js/push.js). Sin rol
+    // mínimo: cualquiera con chats en su bandeja puede querer el aviso.
+    Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:30,1')->name('push.subscriptions.store');
+    Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:30,1')->name('push.subscriptions.destroy');
+    Route::post('/push/test', [PushSubscriptionController::class, 'test'])->middleware('throttle:5,1')->name('push.test');
 
     // ── Superadmin (dueño del SaaS) ──────────────────────────────────────────
     Route::middleware('superadmin')->prefix('admin')->name('admin.')->group(function () {

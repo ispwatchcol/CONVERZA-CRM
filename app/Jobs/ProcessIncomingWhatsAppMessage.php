@@ -131,9 +131,10 @@ class ProcessIncomingWhatsAppMessage implements ShouldQueue
         // mensaje. Si el enrutador falla (un esquema sin migrar, un flujo con un
         // dato roto), el mensaje ya está guardado y tiene que seguir su curso
         // hacia la auto-asignación y el equipo: sin bot, pero sin perderse.
+        $atendidoPor = null;
         if ($savedMessage && $tenant) {
             try {
-                app(BotDispatcher::class)->route($tenant, $conversation, $savedMessage, $isNewConversation, $wasReopened);
+                $atendidoPor = app(BotDispatcher::class)->route($tenant, $conversation, $savedMessage, $isNewConversation, $wasReopened);
             } catch (\Throwable $e) {
                 report($e);
                 Log::error('Bot: el enrutador falló; el mensaje sigue sin bot', [
@@ -154,6 +155,23 @@ class ProcessIncomingWhatsAppMessage implements ShouldQueue
             && ! $conversation->bot_active
         ) {
             app(ConversationAssigner::class)->assignLeastBusy($conversation, $tenant);
+        }
+
+        // Aviso al teléfono / navegador de quien tiene el chat (va DESPUÉS de la
+        // auto-asignación: el destinatario es el asesor recién asignado). El job
+        // no avisa si el bot está atendiendo; el aviso llega en el traspaso.
+        //
+        // El bot clásico reclama la conversación (bot_active=true) recién cuando
+        // corre SU job, no acá. Si el aviso corriera primero, avisaría de un
+        // chat que el bot está por saludar: se le da ventaja. Los flujos
+        // reclaman en el acto (BotDispatcher::start) y no necesitan esperar.
+        if ($savedMessage && $tenantId) {
+            SendChatPushNotification::encolar(
+                SendChatPushNotification::ENTRANTE,
+                $conversation->id,
+                $savedMessage->id,
+                retrasoSegundos: $atendidoPor === 'legacy' ? 10 : 0,
+            );
         }
     }
 

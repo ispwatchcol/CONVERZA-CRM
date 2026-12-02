@@ -2,6 +2,7 @@
 
 namespace App\Services\Flows\IO;
 
+use App\Jobs\SendChatPushNotification;
 use App\Models\AiAgent;
 use App\Models\AiAgentTurn;
 use App\Models\Contact;
@@ -365,6 +366,9 @@ final class LiveFlowIO implements FlowIO
             $staff = $this->assigner->assignLeastBusy($this->conversation, $this->tenant, $teamId);
             $done['asignado_a'] = $staff?->user?->name;
         }
+
+        // Mientras el bot atendía no se avisó a nadie: este es el momento.
+        SendChatPushNotification::encolar(SendChatPushNotification::TRASPASO, $this->conversation->id);
 
         return $done;
     }

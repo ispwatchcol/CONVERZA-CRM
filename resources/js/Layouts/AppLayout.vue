@@ -2,6 +2,8 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Logo from '@/Components/Logo.vue';
+import PushNotificationsMenu from '@/Components/PushNotificationsMenu.vue';
+import { iniciarPush, endpointDeEsteDispositivo } from '@/push';
 
 const page = usePage();
 // En el editor de flujos el menú arranca plegado: el lienzo necesita el ancho.
@@ -38,11 +40,14 @@ watch(
 );
 const showUserMenu = ref(false);
 
-function logout() {
+async function logout() {
     // Notifica a otras pestañas para que cierren la sesión antes de que el
     // servidor la invalide — así el estado visual es inmediato.
     localStorage.setItem('converza-tab-logout', Date.now().toString());
-    router.post(route('logout'));
+    // Con el endpoint, el servidor deja de mandar avisos push a ESTE
+    // dispositivo (los demás del usuario siguen). Ver LoginController::destroy.
+    const pushEndpoint = await endpointDeEsteDispositivo();
+    router.post(route('logout'), pushEndpoint ? { push_endpoint: pushEndpoint } : {});
 }
 
 function handleTabLogout(e) {
@@ -73,6 +78,8 @@ function setTheme(mode) {
 }
 
 onMounted(() => {
+    // Service worker + suscripción push de este dispositivo (una vez por carga).
+    iniciarPush(page.props.push?.vapidPublicKey);
     applyTheme(theme.value);
     // Listen for system preference changes
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -496,6 +503,9 @@ onUnmounted(() => {
                 </div>
 
                 <div class="flex items-center space-x-1 sm:space-x-2 shrink-0">
+
+                    <!-- ── Notificaciones push de este dispositivo ─────────── -->
+                    <PushNotificationsMenu />
 
                     <!-- ── Theme switcher ──────────────────────────────────── -->
                     <div ref="themeMenuRef" class="relative">

@@ -1,5 +1,8 @@
 import './bootstrap';
 import '../css/app.css';
+// Temprano a propósito: escucha 'beforeinstallprompt', que el navegador
+// dispara apenas carga la página (antes de que exista el layout).
+import './push';
 
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';

@@ -119,4 +119,16 @@ return [
         // más viejo que esto se omite (el cursor avanza). Default 6h.
         'outage_freshness_hours' => (int) env('WHATSAPP_OUTAGE_FRESHNESS_HOURS', 6),
     ],
+
+    // ── Notificaciones push del navegador (Web Push / VAPID) ─────────────────
+    // El par de llaves identifica a ESTE servidor ante FCM, Apple y Mozilla. Lo
+    // genera el deploy (deploy/ensure-vapid-keys.php) si el .env no lo tiene.
+    // Cambiarlo invalida todas las suscripciones: cada dispositivo tendría que
+    // volver a activar las notificaciones. Sin llaves, el push queda apagado.
+    'webpush' => [
+        'public_key'  => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        // Apple exige un "https://" o "mailto:". APP_URL en producción es https.
+        'subject'     => env('VAPID_SUBJECT', env('APP_URL')),
+    ],
 ];

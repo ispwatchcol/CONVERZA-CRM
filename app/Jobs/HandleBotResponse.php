@@ -337,6 +337,9 @@ class HandleBotResponse implements ShouldQueue
         if ($tenant->auto_assign_enabled) {
             app(ConversationAssigner::class)->assignLeastBusy($conversation, $tenant);
         }
+
+        // Mientras el bot atendía no se avisó a nadie: este es el momento.
+        SendChatPushNotification::encolar(SendChatPushNotification::TRASPASO, $conversation->id);
     }
 
     /**

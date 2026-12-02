@@ -39,6 +39,11 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // Minutos que dura el "Mantener la sesión abierta" (cookie de
+            // recuerdo). El default de Laravel son 5 años; 90 días alcanza para
+            // no pedir la contraseña cada día sin dejar un equipo perdido
+            // entrando para siempre. Cuenta desde el login, no se renueva solo.
+            'remember' => (int) env('AUTH_REMEMBER_MINUTES', 60 * 24 * 90),
         ],
     ],
 
