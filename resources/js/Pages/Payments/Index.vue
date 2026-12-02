@@ -104,6 +104,31 @@ function resetForms(r) {
 const reviewable = computed(() => selected.value && !['reading', 'registering', 'registered'].includes(selected.value.status));
 const failedChecks = (r) => (r.checks ?? []).filter((c) => c.ok !== true).length;
 
+// Cuando el pago ya estaba en ispwatch para ESTE cliente, la verificación
+// «ispwatch» queda en false, pero no es una alarma: es justo la razón por la que
+// no se registró otra vez. Pintada como ✗ roja parecía un error. Si la
+// referencia es de OTRO cliente, sí es alarma y sigue en rojo (ese caso no
+// lleva el motivo ya_registrado).
+const alreadyInIspwatch = computed(() => selected.value?.reason === 'ya_registrado');
+
+function checkView(c) {
+    if (c.code === 'ispwatch' && c.ok === false && alreadyInIspwatch.value) {
+        const id = selected.value.ispwatch_payment_id;
+        return {
+            icon: 'ℹ',
+            class: 'text-sky-600',
+            label: 'Ya estaba registrado en ispwatch',
+            detail: (id ? `es el pago #${id}, de este mismo cliente` : 'de este mismo cliente') + '. Por eso Converza no lo registró otra vez.',
+        };
+    }
+    return {
+        icon: c.ok === true ? '✓' : c.ok === false ? '✗' : '?',
+        class: c.ok === true ? 'text-emerald-600' : c.ok === false ? 'text-red-600' : 'text-gray-400',
+        label: props.checkLabels[c.code] ?? c.code,
+        detail: c.detail,
+    };
+}
+
 function submitRegister() {
     registerForm.post(route('payments.register', selected.value.id), {
         preserveScroll: true,
@@ -306,9 +331,9 @@ const matchLabel = { telefono: 'por su teléfono', telefono_ambiguo: 'por teléf
                         <div v-if="selected.checks?.length" class="rounded-xl border border-gray-100">
                             <p class="px-3 pt-3 text-xs font-semibold text-gray-700">Verificaciones</p>
                             <ul class="p-3 space-y-1.5">
-                                <li v-for="c in selected.checks" :key="c.code" class="flex items-start gap-2 text-xs">
-                                    <span class="w-4 shrink-0 font-bold" :class="c.ok === true ? 'text-emerald-600' : c.ok === false ? 'text-red-600' : 'text-gray-400'">{{ c.ok === true ? '✓' : c.ok === false ? '✗' : '?' }}</span>
-                                    <span class="text-gray-700">{{ checkLabels[c.code] ?? c.code }}<span v-if="c.detail" class="text-gray-500"> — {{ c.detail }}</span></span>
+                                <li v-for="v in selected.checks.map((c) => ({ code: c.code, ...checkView(c) }))" :key="v.code" class="flex items-start gap-2 text-xs">
+                                    <span class="w-4 shrink-0 font-bold" :class="v.class">{{ v.icon }}</span>
+                                    <span class="text-gray-700">{{ v.label }}<span v-if="v.detail" class="text-gray-500"> — {{ v.detail }}</span></span>
                                 </li>
                             </ul>
                         </div>
@@ -349,8 +374,15 @@ const matchLabel = { telefono: 'por su teléfono', telefono_ambiguo: 'por teléf
 
                         <!-- Registro -->
                         <div v-if="selected.status === 'registered'" class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-sm text-emerald-800 space-y-1">
-                            <p class="font-semibold">Registrado<span v-if="selected.ispwatch_payment_id"> en ispwatch (pago #{{ selected.ispwatch_payment_id }})</span>.</p>
-                            <p class="text-xs">{{ selected.registered_by }} · {{ when(selected.registered_at) }}</p>
+                            <template v-if="alreadyInIspwatch">
+                                <p class="font-semibold">Ya estaba registrado en ispwatch<span v-if="selected.ispwatch_payment_id"> (pago #{{ selected.ispwatch_payment_id }})</span>.</p>
+                                <!-- registered_at aquí es cuándo Converza lo encontró, no cuándo se registró allá. -->
+                                <p class="text-xs">Lo registraron fuera de Converza. Converza lo encontró el {{ when(selected.registered_at) }} y no lo volvió a registrar.</p>
+                            </template>
+                            <template v-else>
+                                <p class="font-semibold">Registrado<span v-if="selected.ispwatch_payment_id"> en ispwatch (pago #{{ selected.ispwatch_payment_id }})</span>.</p>
+                                <p class="text-xs">{{ selected.registered_by }} · {{ when(selected.registered_at) }}</p>
+                            </template>
                             <p v-for="(a, i) in (selected.registration?.allocations ?? [])" :key="i" class="text-xs">Abonado a {{ a.invoice_number ?? ('factura #' + a.invoice_id) }}: {{ money(a.amount) }}</p>
                             <p v-if="selected.registration?.reactivation?.was_suspended" class="text-xs" :class="selected.registration.reactivation.router_ok ? '' : 'text-red-700 font-semibold'">
                                 {{ selected.registration.reactivation.router_ok ? 'Estaba cortado y quedó reconectado.' : '⚠️ Estaba cortado y el router NO confirmó la reconexión: revísalo en ispwatch.' }}

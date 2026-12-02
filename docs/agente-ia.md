@@ -285,7 +285,7 @@ verificar" no es "está bien".
 | `fecha` | Ni futura ni más vieja que 7 días | Reenviar un comprobante viejo |
 | `referencia` | Trae número de referencia | Sin referencia no hay forma de detectar repetidos |
 | `repetido` | Ningún otro reporte vivo tiene esa referencia o esa misma imagen | Mandar dos veces la misma foto |
-| `ispwatch` | ispwatch no tiene ya un pago con esa referencia | Que la cajera ya lo haya registrado; o el **mismo comprobante usado por otro cliente** |
+| `ispwatch` | ispwatch no tiene ya un pago con esa referencia | Que la cajera ya lo haya registrado; o el **mismo comprobante usado por otro cliente**. Si el pago es del **mismo** cliente no es alarma: el reporte se cierra como `registered` (`ya_registrado`) y *Pagos reportados* pinta esta verificación con ℹ «Ya estaba registrado en ispwatch», no con ✗ roja (antes confundía). La de otro cliente sigue en ✗ |
 | `cuenta` | La cuenta destino es de la empresa (compara el final del número; los bancos lo ocultan) | Pantallazo de un pago a otra cuenta |
 | `cliente` | El teléfono del chat es de **un** cliente | Abonarle a quien no es |
 | `deuda` | El valor cubre al menos su factura más vieja y no supera lo que debe | Abono simbólico: ispwatch cierra la factura, arrastra el resto **y reconecta** (decisión del 31/07/2026, sin mínimo). Con un bot eso escala |

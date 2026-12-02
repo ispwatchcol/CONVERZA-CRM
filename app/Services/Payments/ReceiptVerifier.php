@@ -27,7 +27,7 @@ final class ReceiptVerifier
         'fecha'       => 'La fecha es reciente',
         'referencia'  => 'Trae número de referencia',
         'repetido'    => 'No se había reportado antes',
-        'ispwatch'    => 'No está registrado ya en ispwatch',
+        'ispwatch'    => 'Todavía no está registrado en ispwatch',
         'cuenta'      => 'Se pagó a una cuenta de la empresa',
         'cliente'     => 'El teléfono es de un cliente',
         'deuda'       => 'El valor cuadra con lo que debe',

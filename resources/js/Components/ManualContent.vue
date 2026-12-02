@@ -993,6 +993,11 @@ vence el {{fecha_vencimiento}}.</pre>
                             <li><strong>Descartar</strong>, con el motivo.</li>
                             <li><strong>Cambiar el cliente</strong>, buscándolo en ispwatch por nombre, cédula o teléfono, cuando escribió desde un número que no es el registrado.</li>
                         </ul>
+                        <p class="text-sm text-gray-600 mt-2">
+                            Si el cliente manda el comprobante de un pago que <strong>ya estaba registrado</strong> en ispwatch (lo
+                            registró tu equipo o tu pasarela), Converza no lo registra otra vez: lo deja como <em>Registrado</em> y esa
+                            verificación aparece con ℹ «Ya estaba registrado en ispwatch» y el número del pago. No es un error.
+                        </p>
 
                         <div class="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
                             <strong>Lo que la IA no puede ver:</strong> un comprobante falsificado con cuidado (cuenta, valor y
