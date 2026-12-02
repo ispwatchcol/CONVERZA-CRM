@@ -168,6 +168,14 @@ jobs:
             php deploy/sync-secrets.php
             unset CONVERZA_DB_PASSWORD ISPWATCH_DB_PASSWORD
 
+            # Llaves VAPID de las notificaciones push: las genera una sola vez si
+            # el .env no las tiene, y nunca las reemplaza (cambiarlas deja mudos a
+            # todos los dispositivos). Va antes de config:cache. Si falla, el push
+            # queda apagado pero el deploy sigue: no es motivo para no desplegar.
+            echo "==> Ensuring VAPID keys (push notifications)"
+            php deploy/ensure-vapid-keys.php \
+              || echo "  WARNING: sin llaves VAPID el push queda apagado — ver docs/operaciones.md (Notificaciones push)"
+
             echo "==> Running migrations"
             php artisan migrate --force
 

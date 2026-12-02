@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Brain\SupportTicket;
+use App\Services\Push\WebPushSender;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -96,6 +97,13 @@ class HandleInertiaRequests extends Middleware
             // por cada visita anónima.
             'whatsappStatus' => fn() => $request->user()
                 ? app(WhatsAppService::class)->checkConnection()
+                : null,
+            // Llave pública VAPID para suscribir este dispositivo a las
+            // notificaciones push (resources/js/push.js). Es pública por diseño
+            // —el navegador la necesita—; la privada nunca sale del servidor.
+            // null = push apagado en este servidor: el menú no se muestra.
+            'push' => fn() => $request->user()
+                ? ['vapidPublicKey' => app(WebPushSender::class)->publicKey()]
                 : null,
         ];
     }

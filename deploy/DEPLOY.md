@@ -113,6 +113,14 @@ AI_ENABLED=true
 ISPWATCH_API_URL=https://ispwatch-crm.app
 ```
 
+Las llaves de las **notificaciones push** (`VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY`) **no se escriben a mano**: las agrega
+`deploy/ensure-vapid-keys.php` en el primer deploy y nunca las vuelve a tocar.
+No las cambies: dejarías mudos a todos los dispositivos
+([operaciones.md §6 ter](../docs/operaciones.md#6-ter-notificaciones-push)).
+Si `APP_URL` no es `https://`, agregá `VAPID_SUBJECT=https://tu-dominio.com`
+(Apple lo exige).
+
 > Este paso decía `QUEUE_CONNECTION=database`. No es lo que corre: producción usa
 > **Redis** (por eso `DB::table('jobs')->count()` siempre da 0, ver Monitoreo).
 

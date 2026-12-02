@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendChatPushNotification;
 use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\ConversationRead;
@@ -1131,6 +1132,16 @@ class ChatController extends Controller
         }
 
         $conversation->touch();
+
+        // Un agente solo ve lo que tiene asignado: sin este aviso, el chat que le
+        // pasan aparece en su bandeja sin que nada le avise.
+        if ($newStaffId !== null) {
+            SendChatPushNotification::encolar(
+                SendChatPushNotification::ASIGNACION,
+                $conversation->id,
+                actorUserId: $request->user()->id,
+            );
+        }
 
         return back()->with('success', $newStaffId ? 'Conversación asignada.' : 'Asignación quitada.');
     }

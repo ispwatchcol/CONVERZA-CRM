@@ -1525,8 +1525,12 @@ onMounted(() => {
 
     pollingInterval = setInterval(pollNow, 5000);
     document.addEventListener('visibilitychange', onVisibilityChange);
+    // El service worker avisa al recibir un push (public/sw.js): se refresca ya,
+    // sin esperar hasta 5 s a la próxima consulta.
+    window.addEventListener('converza:push', pollNow);
 });
 onUnmounted(() => {
+    window.removeEventListener('converza:push', pollNow);
     if (pollingInterval) clearInterval(pollingInterval);
     if (stopNavStart) stopNavStart();
     if (stopNavFinish) stopNavFinish();

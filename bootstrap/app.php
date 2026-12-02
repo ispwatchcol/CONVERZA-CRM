@@ -52,5 +52,22 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // 419 = el token CSRF de la página ya no coincide con la sesión. Pasa
+        // cuando la sesión expiró con la página abierta y el "Mantener la sesión
+        // abierta" la renovó: la sesión nueva trae otro token. Inertia mostraba
+        // la pantalla cruda "419 Page Expired" en un modal. Se vuelve a la
+        // página con un aviso; ese GET trae el token nuevo y el reintento pasa.
         //
+        // Solo para navegación (Inertia/HTML): una llamada que espera JSON
+        // (axios, resources/js/push.js) recibe el 419 tal cual.
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $e, \Illuminate\Http\Request $request) {
+            if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {
+                // 303 y no 302: el CSRF corre ANTES que HandleInertiaRequests, que es
+                // quien convierte 302→303. Con 302 el navegador repite un PATCH o un
+                // DELETE contra la página anterior (405); con 303 siempre vuelve por GET.
+                return back(303)->with('error', 'La página llevaba mucho tiempo abierta. Vuelve a intentarlo.');
+            }
+
+            return $response;
+        });
     })->create();

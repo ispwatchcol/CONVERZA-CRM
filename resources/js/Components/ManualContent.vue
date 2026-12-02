@@ -32,6 +32,7 @@ const groups = [
         items: [
             { id: 'dashboard',     title: 'Dashboard' },
             { id: 'chat',          title: 'Chat' },
+            { id: 'notificaciones', title: 'Notificaciones y app' },
             { id: 'contactos',     title: 'Contactos' },
             { id: 'etiquetas',     title: 'Etiquetas' },
             { id: 'quick-replies', title: 'Respuestas rápidas' },
@@ -535,6 +536,54 @@ onUnmounted(() => {
                         <div class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-900">
                             <strong>Irreversible:</strong> <em>Eliminar</em> (solo admin) borra la conversación y todos sus
                             mensajes sin papelera. Cerrar es casi siempre lo correcto; eliminar es para limpiar pruebas o spam.
+                        </div>
+                    </section>
+
+                    <!-- ─────── Notificaciones y app ─────── -->
+                    <section id="notificaciones" class="bg-white rounded-xl border border-gray-200 p-6 scroll-mt-4">
+                        <h2 class="text-xl font-bold text-gray-900 mb-3">Notificaciones y app</h2>
+                        <p class="text-gray-600 mb-4">
+                            Converza te puede avisar en el teléfono o en el PC cuando un cliente escribe, <strong>aunque el
+                            panel esté cerrado o el teléfono bloqueado</strong>. Los avisos se activan una vez por
+                            dispositivo, desde la <strong>campana</strong> del encabezado (arriba a la derecha).
+                        </p>
+
+                        <h3 class="font-semibold text-gray-800 mb-2">Activar los avisos</h3>
+                        <ol class="list-decimal pl-5 space-y-1 text-sm text-gray-600 mb-4">
+                            <li>Toca la campana (si tiene un punto naranja, todavía no están activos en ese dispositivo).</li>
+                            <li>Toca <em>Activar notificaciones</em> y, cuando el navegador pregunte, <em>Permitir</em>.</li>
+                            <li>Toca <em>Enviar prueba</em>: debería llegarte un aviso en segundos.</li>
+                        </ol>
+
+                        <h3 class="font-semibold text-gray-800 mb-2">Instalarlo como app</h3>
+                        <ul class="list-disc pl-5 space-y-1 text-sm text-gray-600 mb-4">
+                            <li><strong>Android (Chrome):</strong> campana → <em>Instalar Converza como app</em>, o menú ⋮ → <em>Instalar app</em>. Queda con su ícono, se abre en pantalla completa y recibe avisos con la app cerrada.</li>
+                            <li><strong>PC (Chrome o Edge):</strong> igual, o el ícono de instalar al final de la barra de direcciones. Los avisos llegan aunque cierres la pestaña, mientras el navegador siga abierto.</li>
+                            <li><strong>iPhone / iPad (iOS 16.4 o más nuevo):</strong> en iPhone los avisos <strong>solo</strong> funcionan con la app instalada. Abre Converza en <strong>Safari</strong> → botón <em>Compartir</em> (cuadro con flecha) → <em>Agregar a pantalla de inicio</em>. Abre Converza desde el ícono nuevo, inicia sesión y activa los avisos con la campana.</li>
+                        </ul>
+
+                        <h3 class="font-semibold text-gray-800 mb-2">¿Qué me avisa?</h3>
+                        <ul class="list-disc pl-5 space-y-1 text-sm text-gray-600 mb-4">
+                            <li>Un cliente escribe en un chat <strong>asignado a ti</strong>. Si el chat no tiene dueño, el aviso les llega a los <strong>administradores</strong>, que son quienes lo ven.</li>
+                            <li>El bot terminó y te <strong>pasa la conversación</strong>. Mientras el bot está atendiendo no se avisa: no hay nada que hacer todavía.</li>
+                            <li>Alguien te <strong>asigna</strong> un chat.</li>
+                        </ul>
+                        <p class="text-sm text-gray-600 mb-4">
+                            Hay un aviso por chat: si el cliente manda varios mensajes seguidos, el aviso se actualiza con
+                            el último en vez de sonar cinco veces. Si estás mirando el chat en ese momento, no llega aviso
+                            del sistema: ya suena dentro del panel.
+                        </p>
+
+                        <h3 class="font-semibold text-gray-800 mb-2">La sesión ya no se cierra sola</h3>
+                        <p class="text-sm text-gray-600 mb-2">
+                            Al iniciar sesión, la casilla <em>Mantener la sesión abierta en este dispositivo</em> viene
+                            marcada: Converza no te vuelve a pedir la contraseña durante <strong>90 días</strong> en ese
+                            navegador. <em>Cerrar sesión</em> solo cierra el dispositivo donde lo tocas (el teléfono sigue
+                            entrando si cierras en el PC) y ese dispositivo deja de recibir avisos.
+                        </p>
+                        <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+                            <strong>Equipo compartido:</strong> desmarca la casilla al iniciar sesión y cierra sesión al
+                            terminar. Así nadie más entra con tu usuario ni recibe tus avisos.
                         </div>
                     </section>
 
@@ -1234,7 +1283,21 @@ vence el {{fecha_vencimiento}}.</pre>
                                     <span>No suena la alerta de mensaje nuevo</span>
                                     <span class="text-gray-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
                                 </summary>
-                                <p class="text-sm text-gray-600 mt-2">Haz clic una vez en cualquier parte de la página. Los navegadores bloquean el audio hasta que el usuario interactúa.</p>
+                                <p class="text-sm text-gray-600 mt-2">Haz clic una vez en cualquier parte de la página. Los navegadores bloquean el audio hasta que el usuario interactúa. Para que te avise también con el panel cerrado, activa las <a href="#notificaciones" class="text-accent hover:underline">notificaciones</a>.</p>
+                            </details>
+                            <details class="py-3 group">
+                                <summary class="cursor-pointer text-sm font-medium text-gray-800 hover:text-accent transition list-none flex items-center justify-between gap-3">
+                                    <span>No me llegan las notificaciones al teléfono</span>
+                                    <span class="text-gray-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+                                </summary>
+                                <p class="text-sm text-gray-600 mt-2">Toca la campana del encabezado y usa <em>Enviar prueba</em>. Si dice que están bloqueadas, sigue los pasos que muestra para permitirlas en el navegador. En iPhone solo funcionan con Converza agregado a la pantalla de inicio desde Safari. Revisa también que el teléfono no esté en modo No molestar o ahorro de batería extremo, y recuerda que solo te avisa de tus chats (o de los sin asignar, si eres administrador).</p>
+                            </details>
+                            <details class="py-3 group">
+                                <summary class="cursor-pointer text-sm font-medium text-gray-800 hover:text-accent transition list-none flex items-center justify-between gap-3">
+                                    <span>Se me cierra la sesión</span>
+                                    <span class="text-gray-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+                                </summary>
+                                <p class="text-sm text-gray-600 mt-2">Cierra sesión una vez y vuelve a entrar con la casilla <em>Mantener la sesión abierta en este dispositivo</em> marcada. Desde entonces no te pide la contraseña en 90 días. Si la desmarcaste, la sesión se cierra tras un tiempo sin actividad (2 horas por defecto).</p>
                             </details>
                             <details class="py-3 group">
                                 <summary class="cursor-pointer text-sm font-medium text-gray-800 hover:text-accent transition list-none flex items-center justify-between gap-3">

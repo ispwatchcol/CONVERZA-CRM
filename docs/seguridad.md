@@ -93,7 +93,24 @@ El navegador comparte una cookie de sesión entre pestañas. Tres defensas:
 
 ### Autenticación
 Sesión de Laravel con cookie, contraseñas `bcrypt` (12 rondas). Sin 2FA, sin SSO,
-sin API tokens.
+sin API tokens. El login limita a 5 intentos por email + IP (`LoginRequest`).
+
+**«Mantener la sesión abierta»** (02/12/2026) viene **marcado** por defecto: el
+panel se usa todo el día en el PC y el teléfono, y con la sesión de 2 h el asesor
+tenía que volver a entrar varias veces al día. La cookie de recuerdo dura **90
+días** (`auth.guards.web.remember`) contados desde el login. Riesgo aceptado: un
+equipo perdido entra sin contraseña ese tiempo; el login avisa que se desmarque
+en equipos compartidos.
+
+**El logout es por dispositivo** (`logoutCurrentDevice`). `logout()` rotaba el
+`remember_token`, y cerrar sesión en el PC invalidaba el recuerdo del teléfono.
+La contracara: cerrar sesión ya **no** expulsa a los demás dispositivos. Para eso
+hay que rotar el token a mano ([operaciones.md §6 ter](operaciones.md#6-ter-notificaciones-push)).
+
+**419 (token CSRF vencido)** — cuando la sesión expira con la página abierta y el
+recuerdo la renueva, la sesión nueva trae otro token. En vez de la pantalla cruda
+«419 Page Expired», `bootstrap/app.php` vuelve a la página con un aviso (solo en
+navegación; las llamadas JSON reciben el 419).
 
 ### Tres jerarquías independientes
 
@@ -201,7 +218,14 @@ Corrección propuesta en
 ### Otras notas
 
 - **CSRF** está activo en todo salvo `/webhook`.
-- **Rate limiting:** no hay. Ni en login ni en las rutas de escritura.
+- **Rate limiting:** el login limita a 5 intentos por email + IP, y las rutas de
+  notificaciones push (`/push/*`) tienen `throttle`. El resto de las rutas de
+  escritura, no. (Este punto decía «ni en login»: era falso, `LoginRequest` ya
+  tenía el límite.)
+- **Notificaciones push:** el servidor le hace un POST al `endpoint` que manda el
+  navegador. Sin control, un usuario con sesión podría registrar una URL interna y
+  usar al droplet de proxy (SSRF). `WebPushSender::endpointPermitido` solo acepta
+  `https` hacia FCM, Apple, Mozilla y WNS.
 - **Los medios requieren autenticación:** `/media/{path}` pasa por el middleware
   `auth`, así que un archivo no es públicamente accesible por su URL.
   ⚠️ Pero **no valida que el archivo pertenezca al tenant del usuario** — ver
@@ -223,6 +247,7 @@ conversaciones**, más los medios que los clientes envían.
 | Borrado de un contacto | Elimina el contacto, no su historial de mensajes |
 | Exportación de datos | No implementada |
 | Registro de auditoría | Parcial: transferencias y asignaciones quedan como mensajes de sistema; no hay log de accesos |
+| Notificaciones push | El nombre del cliente y un extracto del mensaje (140 caracteres) se ven en la **pantalla de bloqueo** del asesor. Viajan cifrados de punta a punta: Google/Apple no pueden leerlos |
 
 Si el proyecto necesita cumplir con una normativa de datos personales, esta tabla
 es el punto de partida del análisis de brechas.
@@ -287,7 +312,8 @@ Antes de aprobar cambios que toquen datos:
 - [ ] ¿La ruta nueva tiene el middleware de rol correcto?
 - [ ] ¿Se loguea algún token o secreto?
 - [ ] ¿Se escribe en ispwatch? (No debería, nunca)
-- [ ] ¿La migración se corrió en **ambos** schemas?
+- [ ] ¿La migración corre con el deploy? (Este punto pedía correrla en **ambos**
+      schemas: `converza_dev` se retiró el 19/11/2026 y solo queda `converza`.)
 
 ---
 
@@ -296,10 +322,17 @@ Antes de aprobar cambios que toquen datos:
 Por orden de impacto:
 
 1. **Validar la firma del webhook** (§6).
-2. **Rate limiting** en login y rutas de escritura.
-3. **Validar pertenencia en `MediaController`**.
-4. Confirmar que `converza_reader` (SELECT-only) esté realmente aplicado en
+2. **Desactivar a alguien en Staff no le cierra la puerta.** El login no mira
+   `staff_members.is_active`: un miembro desactivado sigue entrando con su
+   contraseña, y con «Mantener la sesión abierta» (90 días) ni siquiera la
+   necesita. Hoy hay que cambiarle la contraseña y rotarle el `remember_token`
+   ([operaciones.md §6 ter](operaciones.md#6-ter-notificaciones-push)). Lo
+   correcto: rechazar el login y la sesión de un staff inactivo, y rotar el token
+   al desactivarlo.
+3. **Rate limiting** en las rutas de escritura (el login ya lo tiene).
+4. **Validar pertenencia en `MediaController`**.
+5. Confirmar que `converza_reader` (SELECT-only) esté realmente aplicado en
    producción.
-5. Registro de auditoría de accesos a conversaciones.
-6. Política de retención y borrado de mensajes.
-7. 2FA para superadmins.
+6. Registro de auditoría de accesos a conversaciones.
+7. Política de retención y borrado de mensajes.
+8. 2FA para superadmins.
