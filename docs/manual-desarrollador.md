@@ -241,6 +241,7 @@ En producción el deploy corre `php artisan migrate --force` con el
 | Agregar una ruta | [`routes/web.php`](../routes/web.php) | `route('nombre')` disponible vía Ziggy |
 | Agregar un ítem al menú | — | `navItems` en [`AppLayout.vue`](../resources/js/Layouts/AppLayout.vue) |
 | Cambiar el manual dentro de la app | — | [`Pages/Manual/Index.vue`](../resources/js/Pages/Manual/Index.vue) |
+| Cambiar el logo o los íconos | — | [`Components/Logo.vue`](../resources/js/Components/Logo.vue) (el de la app) · `public/favicon.svg` y `favicon.ico` · `public/icons/` (app instalada, iPhone y el `badge-96` de los avisos en Android) · originales en `public/brand/` · ver §6.2 |
 
 ---
 
@@ -344,6 +345,20 @@ Ese comentario vale más que el código que documenta. **Mantén ese estándar.*
 - Los estados de carga se manejan con `form.processing`.
 - El tema (claro/oscuro/sistema) vive en `localStorage` bajo `converza-theme` y
   lo aplica `AppLayout.vue` añadiendo la clase `dark` al `<html>`.
+- **Logo.** Dos burbujas en diálogo: la de atrás en el azul de ispwatch (el ISP),
+  la de adelante cian → verde (su cliente). `Components/Logo.vue` lo dibuja en
+  SVG inline, sin cuadro de fondo, y se ve igual sobre el `bg-sidebar` que sobre
+  claro. Cada instancia usa ids propios (`useId()`): el login monta dos logos y
+  uno queda en `display:none` según el ancho; con ids compartidos el navegador
+  tomaría el degradado del oculto y el visible se pintaría vacío.
+  - Originales en `public/brand/`: `icon.svg` (el símbolo), `app-icon.svg` (sobre
+    el azul marino `#0F1E35` del app icon de ispwatch) e `icon-mono.svg`.
+  - Los PNG de `public/icons/` y el `favicon.ico` salen de esos SVG. El favicon
+    es una variante con la separación entre burbujas más gruesa y sin brillo,
+    para que se lea a 16 px. El `badge-96.png` es la silueta en blanco: Android
+    solo usa su transparencia.
+  - Al cambiarlos, sube el `?v=` en `app.blade.php`, `public/manifest.json` y
+    `public/sw.js`: los navegadores guardan los íconos aparte y por mucho tiempo.
 
 ### 6.4 Agregar un bloque a los flujos del bot
 

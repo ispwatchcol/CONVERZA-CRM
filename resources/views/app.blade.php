@@ -11,9 +11,11 @@
 
     <title inertia>{{ config('app.name', 'Converza') }}</title>
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
+    <!-- Favicon. El ?v= es para que el navegador suelte el ícono viejo (lo guarda
+         aparte y por mucho tiempo): súbelo cada vez que cambie el logo, también en
+         el apple-touch-icon de abajo, en manifest.json y en sw.js. -->
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=2">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}?v=2">
     <meta name="theme-color" content="#00a884">
 
     <!-- App instalable (Android / PC / iPhone). El manifest convierte el "Agregar a
@@ -22,7 +24,7 @@
     <link rel="manifest" href="/manifest.json">
     <!-- iOS no acepta SVG como ícono: sin este PNG el acceso directo sale con
          una captura de la página. -->
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Converza">
