@@ -32,9 +32,10 @@ self.addEventListener('push', (event) => {
     const title = data.title || 'Converza';
     const options = {
         body: data.body || '',
-        icon: '/icons/icon-192.png',
+        // El ?v= cambia con el logo (ver resources/views/app.blade.php).
+        icon: '/icons/icon-192.png?v=2',
         // Ícono monocromo de la barra de estado de Android.
-        badge: '/icons/badge-96.png',
+        badge: '/icons/badge-96.png?v=2',
         data: { url: data.url || '/chat' },
     };
     // Misma etiqueta = una notificación por chat que se actualiza, no una pila.
